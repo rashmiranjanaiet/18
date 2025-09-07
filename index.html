@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Neon Ripple Landing</title>
+  <style>
+    :root{--bg:#030305;--glass:rgba(255,255,255,0.04);--accent:255,200,60;}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+    body{
+      background: radial-gradient(1200px 600px at 10% 20%, rgba(80,20,120,0.06), transparent 8%),
+                  radial-gradient(900px 500px at 90% 80%, rgba(0,120,255,0.04), transparent 10%),
+                  var(--bg);
+      overflow:hidden;
+      cursor:crosshair;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#fff;
+    }
+
+    /* subtle full-screen blur layer for depth */
+    .blur-layer{
+      position:fixed;inset:0;
+      backdrop-filter: blur(10px) saturate(120%);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      pointer-events:none;
+      z-index:0;
+    }
+
+    /* centered glass card with text */
+    .card{
+      position:relative;
+      z-index:2;
+      width:min(880px,90vw);
+      padding:48px;
+      border-radius:18px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 40px rgba(var(--accent),0.06);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align:center;
+    }
+
+    h1{
+      margin:0 0 10px 0;
+      font-size: clamp(28px,6vw,56px);
+      letter-spacing: -0.02em;
+      text-transform: none;
+      line-height:1.02;
+      text-shadow:
+        0 2px 14px rgba(var(--accent),0.12),
+        0 6px 30px rgba(0,0,0,0.6);
+      color: #fff;
+    }
+
+    p.lead{
+      margin:0;
+      margin-top:8px;
+      font-size:clamp(14px,2.2vw,18px);
+      opacity:0.85;
+      filter: drop-shadow(0 6px 20px rgba(0,0,0,0.6));
+    }
+
+    /* glowing accent under text */
+    .glow{
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:-36px;
+      width:320px;height:120px;
+      pointer-events:none;
+      filter:blur(36px);
+      background: radial-gradient(closest-side, rgba(var(--accent),0.18), rgba(var(--accent),0.02));
+      z-index:1;
+      border-radius:80px;
+    }
+
+    /* ripple effect */
+    .ripple{
+      position:fixed;
+      width:200px;height:200px;
+      border-radius:50%;
+      transform:translate(-50%,-50%) scale(0);
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.85), rgba(255,255,255,0.18) 10%, rgba(255,255,255,0) 50%);
+      pointer-events:none;
+      mix-blend-mode: screen;
+      animation: ripple 900ms cubic-bezier(.2,.9,.2,1);
+      z-index:3;
+      box-shadow:0 0 80px rgba(255,255,255,0.06);
+    }
+    @keyframes ripple{
+      to { transform:translate(-50%,-50%) scale(18); opacity:0; }
+    }
+
+    /* small water-drop highlight when tap (inner soft) */
+    .inner-hit{
+      position:fixed;
+      width:36px;height:36px;border-radius:50%;
+      transform:translate(-50%,-50%) scale(1);
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95), rgba(255,255,255,0.05) 45%, rgba(255,255,255,0) 70%);
+      filter:blur(6px);
+      pointer-events:none;
+      opacity:0.95;
+      animation: hit 700ms cubic-bezier(.2,.9,.2,1);
+      z-index:4;
+    }
+    @keyframes hit{ to{ transform:translate(-50%,-50%) scale(2); opacity:0; } }
+
+    /* small responsive hint */
+    .hint{ margin-top:18px; font-size:12px; opacity:0.6; }
+
+    /* make sure touches on mobile create effect */
+    @media (hover:none){
+      body { cursor:default; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blur-layer"></div>
+
+  <div class="card" aria-hidden="false">
+    <h1>RashmiRanjan — Neon Water UI</h1>
+    <p class="lead">Touch or click anywhere — watch glowing ripples like water drops.</p>
+    <div class="hint">Built with glass blur, neon glow and interactive ripples.</div>
+    <div class="glow" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    // create ripple and inner hit on pointer events
+    function createEffects(x,y){
+      const r = document.createElement('div');
+      r.className = 'ripple';
+      r.style.left = x + 'px';
+      r.style.top  = y + 'px';
+      // size tweak based on viewport (so ripple covers)
+      const size = Math.max(window.innerWidth, window.innerHeight) * 0.25;
+      r.style.width = r.style.height = Math.max(180, size) + 'px';
+      document.body.appendChild(r);
+
+      const h = document.createElement('div');
+      h.className = 'inner-hit';
+      h.style.left = x + 'px';
+      h.style.top  = y + 'px';
+      document.body.appendChild(h);
+
+      // cleanup
+      setTimeout(()=> r.remove(), 1000);
+      setTimeout(()=> h.remove(), 800);
+    }
+
+    // support pointerdown (mouse & touch)
+    window.addEventListener('pointerdown', function(e){
+      createEffects(e.clientX, e.clientY);
+    }, {passive:true});
+
+    // optional: small spotlight follow (subtle)
+    let spotlight;
+    window.addEventListener('pointermove', function(e){
+      // lazily create spotlight div
+      if(!spotlight){
+        spotlight = document.createElement('div');
+        spotlight.style.position = 'fixed';
+        spotlight.style.left = '0px';
+        spotlight.style.top = '0px';
+        spotlight.style.width = '160px';
+        spotlight.style.height = '160px';
+        spotlight.style.borderRadius = '50%';
+        spotlight.style.pointerEvents = 'none';
+        spotlight.style.transform = 'translate(-50%,-50%)';
+        spotlight.style.background = 'radial-gradient(circle at 40% 30%, rgba(255,255,255,0.06), rgba(255,255,255,0) 40%)';
+        spotlight.style.mixBlendMode = 'screen';
+        spotlight.style.zIndex = 1;
+        document.body.appendChild(spotlight);
+      }
+      // subtle move
+      spotlight.style.left = e.clientX + 'px';
+      spotlight.style.top  = e.clientY + 'px';
+    }, {passive:true});
+
+    // remove spotlight on leave
+    window.addEventListener('mouseleave', ()=>{ if(spotlight) spotlight.remove(); spotlight = null; });
+
+  </script>
+</body>
+</html>
